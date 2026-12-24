@@ -1,0 +1,6 @@
+three.js r170 (https://threejs.org), MIT licence, see LICENSE.txt.
+
+three.module.min.js is the library's own build, unchanged.
+postprocessing/ and shaders/ are the add-ons the game uses, copied from
+examples/jsm/. Their only change is the import path: '../three.module.min.js'
+in place of the bare name 'three', so the page needs no import map and no CDN.

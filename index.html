@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lease of Life</title>
+<meta name="claude:search" content="Lease of Life is a 3D browser game about Jumpstarter, the open source framework for testing software on real hardware. You play a spark on a giant circuit board at night, racing a lease clock: homing-dash through glitches and slam parts awake to win seconds back while you power the board, ride jumper wires, flash the disk, boot stuck services and fly through pytest rings. Purple circuit boards, gold parts, a glowing terminal in the sky. A fast third-person action platformer with combos and rail grinding.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+
+<div id="hud" hidden>
+  <section id="lease" class="panel" aria-label="Lease">
+    <div class="eyebrow"><span id="leaseName">demo-0000</span><span id="leaseBoard"></span></div>
+    <div class="clockrow"><div id="leaseClock" class="clock">--:--</div><span id="leaseGain"></span></div>
+    <div class="meter"><i id="leaseBar"></i></div>
+    <p class="tip">Zap, collect and slam to win time</p>
+  </section>
+
+  <div id="mission">
+    <ol id="pipeline" aria-label="Mission stages">
+      <li data-stage="lease">lease</li>
+      <li data-stage="power">power</li>
+      <li data-stage="flash">flash</li>
+      <li data-stage="boot">boot</li>
+      <li data-stage="test">test</li>
+      <li data-stage="release">release</li>
+    </ol>
+    <p id="objective"></p>
+    <div id="testbar" class="panel" hidden>
+      <span id="testName"></span>
+      <div class="meter"><i id="testMeter"></i></div>
+    </div>
+  </div>
+
+  <div id="side">
+    <div id="score" class="panel" title="Score"><span>score</span><b id="scoreN">0</b></div>
+    <div id="bits" class="panel" title="Bits collected"><i class="dot"></i><b id="bitsCount">0</b><span id="bitsTotal">/0</span></div>
+    <button id="pauseBtn" class="panel icon" type="button" aria-label="Pause">II</button>
+  </div>
+
+  <div id="combo" aria-hidden="true">
+    <b id="comboMult">x1</b>
+    <span><i id="comboN">0</i> chain</span>
+    <div class="meter"><i id="comboBar"></i></div>
+  </div>
+
+  <pre id="term" class="panel" aria-live="off"></pre>
+
+  <div id="prompt" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span><div class="meter"><i id="promptMeter"></i></div></div>
+  <div id="toast" aria-live="polite"><b></b><span></span></div>
+  <div id="pointer" hidden><i></i><span></span></div>
+  <div id="floats"></div>
+
+  <div id="touch" aria-hidden="true">
+    <div id="stick"><i></i></div>
+    <button id="tAct" type="button">Slam</button>
+    <button id="tDash" type="button">Dash</button>
+    <button id="tJump" type="button">Jump</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<main id="title" class="screen">
+  <div class="column">
+    <p class="brand">
+      <svg viewBox="0 0 15 24" aria-hidden="true"><path d="M10.5 1.28 1.27 12.39c-.29.34-.05.88.4.88h4.49c.33 0 .58.31.51.64L4.88 22.49c-.06.28.29.44.46.22l8.4-11.36c.26-.35.02-.86-.41-.86H9.07c-.35 0-.6-.34-.5-.68l2.37-8.28c.08-.27-.26-.47-.44-.25Z"/></svg>
+      Jumpstarter
+    </p>
+    <h1>Lease<br>of Life</h1>
+    <p class="lede"><span class="long">You are the spark in a race against the lease clock. Bring a dead board to life: power it, flash it, boot it, turn its tests green. </span><span class="short">Race the lease clock to bring a dead board to life. </span><b>Dash through glitches and slam parts awake to win seconds back.</b></p>
+
+    <div class="picker panel">
+      <p class="cmd"><span class="ps">jumpstarter $</span> jmp get exporters --with online,leases</p>
+      <div class="thead"><span>NAME</span><span>LABELS</span><span>LEASED BY</span><span>BEST</span></div>
+      <div id="boards" role="radiogroup" aria-label="Exporter to lease"></div>
+      <p id="blurb"></p>
+    </div>
+
+    <div class="actions">
+      <button id="start" class="go" type="button" disabled><span id="startLabel">Loading the lab</span><small id="startCmd"></small></button>
+    </div>
+
+  </div>
+  <aside class="legend">
+    <dl class="keys">
+      <div><dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+      <div><dt>Look</dt><dd><kbd>Mouse</kbd></dd></div>
+      <div><dt>Jump, and again in the air</dt><dd><kbd>Space</kbd></dd></div>
+      <div><dt>Dash: homes in on glitches</dt><dd><kbd>Shift</kbd><kbd>Click</kbd></dd></div>
+      <div><dt>Slam: starts parts, zaps around you</dt><dd><kbd>E</kbd><kbd>Right click</kbd></dd></div>
+      <div><dt>Pause</dt><dd><kbd>Esc</kbd></dd></div>
+    </dl>
+    <p class="fine">Touch and gamepads work too. <a href="https://jumpstarter.dev" target="_blank" rel="noopener">Jumpstarter</a> is a free, open source framework for testing software on real and virtual hardware. Every command you see here is a real one.</p>
+  </aside>
+</main>
+
+<section id="pause" class="screen" hidden>
+  <div class="card panel">
+    <h2>Paused</h2>
+    <p class="sub">The lease clock is stopped. A real one would not be so kind.</p>
+    <div class="actions">
+      <button id="resume" class="go" type="button"><span>Resume</span></button>
+      <button id="restart" class="ghost" type="button">Start this lease over</button>
+      <button id="quit" class="ghost" type="button">Back to the exporter list</button>
+    </div>
+    <div class="settings">
+      <label for="optVolume">Volume <input id="optVolume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+      <label for="optSens">Look speed <input id="optSens" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <label for="optGfx">Graphics
+        <select id="optGfx">
+          <option value="auto">Automatic</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <label for="optInvert" class="check"><input id="optInvert" type="checkbox"> Invert vertical look</label>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="screen" hidden>
+  <div class="card panel wide">
+    <p class="brand" id="resBrand"></p>
+    <div class="headline">
+      <div id="grade" aria-label="Grade"></div>
+      <div>
+        <h2 id="resTitle"></h2>
+        <p class="sub" id="resSub"></p>
+      </div>
+    </div>
+    <pre id="resLog"></pre>
+    <dl id="resStats" class="stats"></dl>
+    <div class="actions">
+      <button id="renew" class="go" type="button" hidden><span id="renewLabel">Renew the lease</span><small>carry on from where you stopped</small></button>
+      <button id="again" class="go" type="button"><span>Lease it again</span></button>
+      <button id="next" class="ghost" type="button"></button>
+      <button id="toList" class="ghost" type="button">Exporter list</button>
+    </div>
+  </div>
+</section>
+
+<div id="fatal" hidden></div>
+
+<script>
+// If the game's files fail to load, or it throws before its first frame, say
+// why instead of sitting on "Loading the lab" forever.
+(function () {
+  var why = [];
+  function note(text) {
+    text = String(text || '').slice(0, 240);
+    if (text && why.length < 3 && why.indexOf(text) < 0) why.push(text);
+  }
+  function stuck() {
+    if (window.gameReady || window.gameFailed) return;
+    var el = document.getElementById('fatal');
+    var p = document.createElement('p');
+    p.textContent = 'The game could not start. Reloading the page fixes a download that was cut short.';
+    el.textContent = '';
+    el.appendChild(p);
+    if (why.length) {
+      var c = document.createElement('code');
+      c.textContent = why.join('\n');
+      el.appendChild(c);
+    }
+    el.hidden = false;
+  }
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') {
+      note('could not load ' + (t.getAttribute('src') || 'a script') + ' or a file it imports');
+      stuck();
+    } else if (e.message) {
+      note(e.message + (e.filename ? ' (' + e.filename.split('/').pop().split('?')[0] + ':' + e.lineno + ')' : ''));
+    }
+  }, true);
+  addEventListener('unhandledrejection', function (e) {
+    note(e.reason && e.reason.message ? e.reason.message : e.reason);
+  });
+  setTimeout(function () { if (why.length) stuck(); }, 8000);
+  setTimeout(stuck, 30000);
+})();
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
